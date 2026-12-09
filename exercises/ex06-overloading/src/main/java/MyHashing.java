@@ -30,7 +30,6 @@ public class MyHashing {
   public MyHashing(int seed) {
     this.seed = seed;
   }
-  }
 
   /**
    * Stores {@code value} as the new seed and returns the <em>previous</em> seed.

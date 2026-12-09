@@ -47,8 +47,9 @@ public class Week implements Iterable<String> {
         if (!hasNext()) {
           throw new NoSuchElementException();
         }
-        index+=1;
-        return days[index];
+        String day = days[index];
+        index += 1;
+        return day;
       }
     };
   }

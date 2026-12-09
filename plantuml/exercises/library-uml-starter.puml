@@ -27,19 +27,104 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Reference-only items can't be borrowed, so borrowing lives in an interface
+' that only borrowable items realize.
+interface Borrowable {
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Books and DVDs differ only in their loan period, so that is a field here;
+' Book and DVD just set it (21 and 7 days) in their constructors.
+abstract class BorrowableItem {
+  - loanPeriodDays : int
+  - borrower : Member
+  - holds : List<Hold>
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  + Book(title : String, catalogueNumber : String)
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  + DVD(title : String, catalogueNumber : String)
+}
 
-' TODO: add the arrows between all of your types.
+class ReferenceItem {
+  + ReferenceItem(title : String, catalogueNumber : String)
+}
+
+class Catalogue {
+  - items : List<Item>
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+' Member and Librarian are both people the library knows about.
+abstract class Person {
+  - name : String
+  + getName() : String
+}
+
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + logIn(memberNumber : String) : boolean
+  + placeHold(item : Borrowable) : Hold
+  + getLateFee() : double
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  - employeeId : String
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Hold {
+  - member : Member
+  - item : Borrowable
+  - datePlaced : LocalDate
+  + getMember() : Member
+  + getItem() : Borrowable
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Person <|-- Member
+Person <|-- Librarian
+
+Catalogue "1" o-- "*" Item : contains
+BorrowableItem "*" --> "0..1" Member : borrower
+BorrowableItem "1" --> "*" Hold : holds
+Hold "*" --> "1" Member : placed by
+Hold "*" --> "1" Borrowable : on
+Librarian ..> Catalogue : adds items to
+Librarian ..> Member : waives fee for
+
+' Question 2 (walk-through: "a member places a hold on an item on loan"):
+'   1. Member asks for an item -> Catalogue.findItem(catalogueNumber).
+'   2. Member.placeHold(item) -> item.isOnLoan() must be true
+'      (needed the borrower field on BorrowableItem).
+'   3. item.placeHold(member) creates a Hold and adds it to the item's holds
+'      (needed the holds list, so the item can tell the next borrower).
+' Who knows whether an item is on loan?
+'   - BorrowableItem (borrower field): simple, the item answers for itself,
+'     but loan history and due dates end up crammed into the item.
+'   - A separate Loan class / the Catalogue tracking loans: keeps history and
+'     due dates in one place, but every "is it on loan?" check has to go
+'     through that extra object.
 
 @enduml
